@@ -1,0 +1,27 @@
+# Virtual environment
+.venv/
+venv/
+env/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+**/__pycache__/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Trained models & Hugging Face cache (regenerate with: python main.py)
+outputs/models/
+outputs/hf_cache/
+
+# Logs
+outputs/pipeline.log
+*.log
+
+# Optional: regenerate via pipeline
+# outputs/*.csv
+# outputs/*.png

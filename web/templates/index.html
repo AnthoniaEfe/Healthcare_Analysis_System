@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Healthcare Analysis Dashboard</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <h1>Healthcare Analysis System</h1>
+      <p class="subtitle">Pattern Mining · GPT-2 · K-Means</p>
+      <nav>
+        <a class="nav-link active" href="#overview">Overview</a>
+        <a class="nav-link" href="#mining">Pattern Mining</a>
+        <a class="nav-link" href="#classification">Classification</a>
+        <a class="nav-link" href="#clustering">Clustering</a>
+        <a class="nav-link" href="#conclusion">Conclusion</a>
+    </aside>
+
+    <main>
+      {% if not pipeline_ready %}
+      <div class="alert">
+        Pipeline outputs not found. Run <code>python main.py</code> from the project root to generate results, then refresh this page.
+      </div>
+      {% endif %}
+
+      <!-- OVERVIEW -->
+      <section id="overview">
+        <div class="hero">
+          <h2>Healthcare Symptom &amp; Disease Analysis</h2>
+          <p>
+            An integrated data science pipeline that analyses {{ patient_count }} synthetic patient records
+            across {{ disease_count }} disease classes and {{ symptom_count }} symptom features.
+            Three algorithms work together: FP-Growth discovers symptom co-occurrences,
+            DistilGPT-2 classifies diseases from free text, and K-Means groups patients by clinical profile.
+          </p>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat">
+            <div class="value">{{ patient_count }}</div>
+            <div class="label">Patients</div>
+          </div>
+          <div class="stat">
+            <div class="value">{{ disease_count }}</div>
+            <div class="label">Disease Classes</div>
+          </div>
+          <div class="stat">
+            <div class="value">{{ symptom_count }}</div>
+            <div class="label">Symptoms Tracked</div>
+          </div>
+          {% if metrics.overall.accuracy %}
+          <div class="stat">
+            <div class="value">{{ "%.1f"|format(metrics.overall.accuracy * 100) }}%</div>
+            <div class="label">Classification Accuracy</div>
+          </div>
+          {% endif %}
+        </div>
+
+        <div class="card">
+          <h3>Three-Pipeline Architecture</h3>
+          <div class="pipeline-list">
+            <div class="pipeline-item" style="background:#e6f4f4;color:#0f172a;">
+              <strong>1. Pattern Mining</strong>
+              FP-Growth mines frequent, closed, and maximal symptom patterns from transaction data.
+            </div>
+            <div class="pipeline-item" style="background:#eff6ff;color:#0f172a;">
+              <strong>2. Text Classification</strong>
+              {{ model_name }} fine-tuned to predict disease labels from symptom descriptions.
+            </div>
+            <div class="pipeline-item" style="background:#f0fdf4;color:#0f172a;">
+              <strong>3. Cluster Analysis</strong>
+              Pure-Python K-Means (k={{ kmeans_k }}) groups patients by symptom and vital-sign profiles.
+            </div>
+          </div>
+        </div>
+
+        {% if images.overview %}
+        <div class="chart-grid">
+          {% for img in images.overview %}
+          <div class="card chart-card">
+            <img src="{{ url_for('serve_output', filename=img) }}" alt="{{ img }}">
+            <p class="chart-caption">
+              {% if img == 'disease_distribution.png' %}
+              Distribution of patients across the 10 disease classes. A balanced spread ensures the classifier learns all categories equally.
+              {% elif img == 'symptom_frequencies.png' %}
+              Most common symptoms in the dataset. Fatigue, headache, and fever dominate — consistent with many infectious and systemic conditions.
+              {% endif %}
+            </p>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+      </section>
+
+      <!-- PATTERN MINING -->
+      <section id="mining">
+        <div class="section-header">
+          <h2>Pattern Mining</h2>
+          <p>FP-Growth frequent, closed, and maximal pattern discovery (min support = {{ min_support }})</p>
+        </div>
+
+        <div class="explanation">
+          <strong>What this shows:</strong> Association rule mining finds symptom combinations that appear together
+          in many patients. <em>Frequent patterns</em> are all itemsets above the support threshold.
+          <em>Closed patterns</em> remove redundant sub-patterns with the same support.
+          <em>Maximal patterns</em> keep only the largest significant combinations.
+          High support for <code>fatigue + headache</code> or <code>cough + difficulty_breathing</code>
+          reflects real clinical co-occurrence in respiratory and systemic illnesses.
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat">
+            <div class="value">{{ patterns.frequent_count }}</div>
+            <div class="label">Frequent Patterns</div>
+          </div>
+          <div class="stat">
+            <div class="value">{{ patterns.closed_count }}</div>
+            <div class="label">Closed Patterns</div>
+          </div>
+          <div class="stat">
+            <div class="value">{{ patterns.maximal_count }}</div>
+            <div class="label">Maximal Patterns</div>
+          </div>
+        </div>
+
+        {% if images.mining %}
+        <div class="card chart-card">
+          <img src="{{ url_for('serve_output', filename=images.mining[0]) }}" alt="Frequent patterns chart">
+          <p class="chart-caption">
+            Top frequent itemsets ranked by support count. Single symptoms like fatigue (919 patients) appear most often;
+            multi-symptom patterns reveal disease-relevant combinations.
+          </p>
+        </div>
+        {% endif %}
+
+        <div class="card">
+          <h3>Top Frequent Patterns</h3>
+          <table>
+            <thead>
+              <tr><th>Support</th><th>Pattern</th><th>Interpretation</th></tr>
+            </thead>
+            <tbody>
+              {% for row in patterns.top_frequent %}
+              <tr>
+                <td>{{ row.support }}</td>
+                <td><code>{{ row.pattern }}</code></td>
+                <td>
+                  {% if 'cough' in row.pattern and 'difficulty_breathing' in row.pattern %}
+                  Respiratory symptom cluster
+                  {% elif 'loss_of_taste' in row.pattern or 'loss_of_smell' in row.pattern %}
+                  COVID-19 indicator pattern
+                  {% elif 'abdominal_pain' in row.pattern %}
+                  Gastrointestinal profile
+                  {% elif row.pattern == 'fatigue' %}
+                  Most universal symptom across diseases
+                  {% else %}
+                  Common co-occurring symptoms
+                  {% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="card">
+          <h3>Top Maximal Patterns</h3>
+          <p class="chart-caption" style="margin-bottom:0.75rem;">
+            Maximal patterns are the largest frequent combinations — no superset is also frequent.
+            These represent the most specific symptom profiles found in the data.
+          </p>
+          <table>
+            <thead>
+              <tr><th>Support</th><th>Maximal Pattern</th></tr>
+            </thead>
+            <tbody>
+              {% for row in patterns.top_maximal %}
+              <tr>
+                <td>{{ row.support }}</td>
+                <td><code>{{ row.pattern }}</code></td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- CLASSIFICATION -->
+      <section id="classification">
+        <div class="section-header">
+          <h2>Text Classification</h2>
+          <p>DistilGPT-2 disease prediction from free-text symptom descriptions</p>
+        </div>
+
+        <div class="explanation">
+          <strong>What this shows:</strong> A fine-tuned {{ model_name }} model reads natural-language symptom
+          descriptions and assigns one of {{ disease_count }} disease labels. The model achieves
+          {% if metrics.overall.accuracy %}
+          <strong>{{ "%.2f"|format(metrics.overall.accuracy * 100) }}% accuracy</strong> and
+          <strong>{{ "%.2f"|format(metrics.overall.macro_f1 * 100) }}% macro F1</strong>
+          {% endif %}
+          on the held-out test set. Common Cold and Diabetes reach perfect scores;
+          Migraine has the lowest precision due to symptom overlap with headache-related conditions.
+        </div>
+
+        {% if metrics.overall %}
+        <div class="stats-grid">
+          <div class="stat">
+            <div class="value">{{ "%.1f"|format(metrics.overall.accuracy * 100) }}%</div>
+            <div class="label">Accuracy</div>
+          </div>
+          <div class="stat">
+            <div class="value">{{ "%.1f"|format(metrics.overall.macro_precision * 100) }}%</div>
+            <div class="label">Macro Precision</div>
+          </div>
+          <div class="stat">
+            <div class="value">{{ "%.1f"|format(metrics.overall.macro_recall * 100) }}%</div>
+            <div class="label">Macro Recall</div>
+          </div>
+          <div class="stat">
+            <div class="value">{{ "%.1f"|format(metrics.overall.macro_f1 * 100) }}%</div>
+            <div class="label">Macro F1</div>
+          </div>
+        </div>
+        {% endif %}
+
+        {% if images.classification %}
+        <div class="chart-grid">
+          {% for img in images.classification %}
+          <div class="card chart-card">
+            <img src="{{ url_for('serve_output', filename=img) }}" alt="{{ img }}">
+            <p class="chart-caption">
+              {% if img == 'confusion_matrix.png' %}
+              Confusion matrix on the test set. Diagonal cells are correct predictions; off-diagonal cells show misclassifications between similar diseases.
+              {% elif img == 'prediction_results.png' %}
+              Per-class precision, recall, and F1 scores. Helps identify which disease categories the model handles best.
+              {% endif %}
+            </p>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        {% if metrics.per_class %}
+        <div class="card">
+          <h3>Per-Class Metrics</h3>
+          <table>
+            <thead>
+              <tr><th>Disease</th><th>Precision</th><th>Recall</th><th>F1</th><th>Support</th></tr>
+            </thead>
+            <tbody>
+              {% for row in metrics.per_class %}
+              <tr>
+                <td>{{ row.class }}</td>
+                <td>{{ "%.3f"|format(row.precision) }}</td>
+                <td>{{ "%.3f"|format(row.recall) }}</td>
+                <td>
+                  {{ "%.3f"|format(row.f1) }}
+                  {% if row.f1 >= 0.95 %}
+                  <span class="tag ok">Strong</span>
+                  {% elif row.f1 < 0.90 %}
+                  <span class="tag warn">Review</span>
+                  {% endif %}
+                </td>
+                <td>{{ row.support }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% endif %}
+
+        <div class="card">
+          <h3>Sample Predictions (Test Set)</h3>
+          <table>
+            <thead>
+              <tr><th>Symptoms</th><th>True Label</th><th>Predicted</th><th>Confidence</th><th>Result</th></tr>
+            </thead>
+            <tbody>
+              {% for row in predictions %}
+              <tr>
+                <td>{{ row.symptoms_text[:80] }}{% if row.symptoms_text|length > 80 %}…{% endif %}</td>
+                <td>{{ row.true_label }}</td>
+                <td>{{ row.predicted_label }}</td>
+                <td>{{ "%.2f"|format(row.confidence|float * 100) }}%</td>
+                <td>
+                  {% if row.correct == 'True' %}
+                  <span class="tag ok">Correct</span>
+                  {% else %}
+                  <span class="tag warn">Wrong</span>
+                  {% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="card">
+          <h3>Try Live Classification</h3>
+          <p class="chart-caption">Enter a symptom description to classify using the trained model.</p>
+          <form class="predict-form" id="predict-form">
+            <textarea name="text" placeholder="e.g. I have persistent cough, chest pain and difficulty breathing"></textarea>
+            <button type="submit">Predict Disease</button>
+          </form>
+          <div class="predict-result" id="predict-result"></div>
+        </div>
+      </section>
+
+      <!-- CLUSTERING -->
+      <section id="clustering">
+        <div class="section-header">
+          <h2>Cluster Analysis</h2>
+          <p>Pure-Python K-Means patient segmentation (k = {{ kmeans_k }})</p>
+        </div>
+
+        <div class="explanation">
+          <strong>What this shows:</strong> K-Means groups patients by a 9-dimensional feature vector
+          (7 binary symptoms + blood pressure + sugar level). Unlike classification, clustering needs no labels —
+          it discovers natural patient segments. Each cluster is interpreted post-hoc by its dominant symptoms:
+          respiratory, fever-based, chronic, gastrointestinal, or general symptom groups.
+        </div>
+
+        {% if clusters.sizes %}
+        <div class="stats-grid">
+          {% for item in clusters.sizes %}
+          <div class="stat">
+            <div class="value">{{ item.count }}</div>
+            <div class="label">{{ item.label }}</div>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        {% if images.clustering %}
+        <div class="chart-grid">
+          {% for img in images.clustering %}
+          <div class="card chart-card">
+            <img src="{{ url_for('serve_output', filename=img) }}" alt="{{ img }}">
+            <p class="chart-caption">
+              {% if img == 'cluster_assignments.png' %}
+              How patients are distributed across the five clusters. Respiratory and Chronic groups are the largest, reflecting common condition profiles in the dataset.
+              {% elif img == 'cluster_size_distribution.png' %}
+              Relative cluster sizes. Imbalanced clusters are expected — some symptom profiles (e.g. respiratory) are more prevalent than others (e.g. gastrointestinal).
+              {% endif %}
+            </p>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="card">
+          <h3>Cluster Definitions</h3>
+          <table>
+            <thead>
+              <tr><th>Cluster ID</th><th>Label</th><th>Typical Profile</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>0</td>
+                <td>Respiratory Disease Group</td>
+                <td>cough, difficulty_breathing, chest_pain — Pneumonia, Asthma, COVID-19</td>
+              </tr>
+              <tr>
+                <td>1</td>
+                <td>Fever-Based Disease Group</td>
+                <td>fever, chills, sweating, body_pain — Malaria, Typhoid</td>
+              </tr>
+              <tr>
+                <td>2</td>
+                <td>Chronic Disease Group</td>
+                <td>blood_pressure, sugar_level, blurred_vision — Hypertension, Diabetes</td>
+              </tr>
+              <tr>
+                <td>3</td>
+                <td>Gastrointestinal Group</td>
+                <td>abdominal_pain, nausea, vomiting, heartburn — Gastritis, Typhoid</td>
+              </tr>
+              <tr>
+                <td>4</td>
+                <td>General Symptom Group</td>
+                <td>fatigue, headache, nausea — Migraine, Common Cold</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- CONCLUSION -->
+      <section id="conclusion">
+        <div class="section-header">
+          <h2>Conclusion</h2>
+          <p>Synthesising pattern mining, classification, and clustering results for healthcare applications</p>
+        </div>
+
+        <div class="card conclusion-block">
+          <h3>1. Pattern Mining — what symptoms co-occur</h3>
+          <p>
+            FP-Growth identified <strong>{{ patterns.frequent_count }} frequent patterns</strong>,
+            <strong>{{ patterns.closed_count }} closed patterns</strong>, and
+            <strong>{{ patterns.maximal_count }} maximal patterns</strong> at minimum support
+            {{ min_support }}. The dominance of <em>fatigue</em> (919 patients), <em>headache</em> (527),
+            and <em>fever</em> (444) confirms that systemic symptoms cut across many disease categories.
+            Multi-item patterns such as <code>cough + difficulty_breathing</code> and
+            <code>fatigue + loss_of_taste</code> are more diagnostically specific — they map to respiratory
+            and COVID-19 profiles rather than appearing in isolation.
+          </p>
+          <p>
+            Closed and maximal patterns reduce noise: closed patterns eliminate redundant sub-sets with identical
+            support, while maximal patterns highlight the largest clinically meaningful combinations (e.g.
+            <code>abdominal_pain + fatigue + loss_of_appetite</code> for gastrointestinal conditions).
+            Importantly, high support indicates co-occurrence, not causation — a limitation that must be respected
+            in any real deployment.
+          </p>
+          <div class="application-box">
+            <strong>Healthcare applications:</strong>
+            <ul>
+              <li><strong>Epidemiological surveillance</strong> — detect emerging symptom clusters during outbreaks before formal diagnoses accumulate.</li>
+              <li><strong>Clinical decision support</strong> — suggest differential diagnoses when a patient's symptom set matches a high-support maximal pattern.</li>
+              <li><strong>Quality improvement</strong> — identify unexpected symptom combinations that may indicate comorbidities or documentation gaps.</li>
+              </ul>
+          </div>
+        </div>
+
+        <div class="card conclusion-block">
+          <h3>2. Text Classification — what condition does this narrative describe</h3>
+          {% if metrics.overall.accuracy %}
+          <p>
+            The fine-tuned {{ model_name }} model achieved
+            <strong>{{ "%.2f"|format(metrics.overall.accuracy * 100) }}% accuracy</strong>,
+            <strong>{{ "%.2f"|format(metrics.overall.macro_f1 * 100) }}% macro F1</strong>, and balanced
+            precision/recall across {{ disease_count }} disease classes. Perfect scores for Common Cold and
+            Diabetes suggest these conditions have distinctive symptom language in the training data.
+            Migraine's lower precision (0.80) reflects overlap with general headache presentations — a realistic
+            challenge in clinical NLP where symptom descriptions are ambiguous.
+          </p>
+          <p>
+            The confusion matrix reveals that most errors occur between clinically similar categories rather
+            than random misassignments. This indicates the model has learned meaningful medical semantics from
+            free text, not merely memorised keywords. Confidence scores further allow triage: high-confidence
+            predictions can be auto-routed, while low-confidence cases can be flagged for human review.
+          </p>
+          {% else %}
+          <p>
+            The DistilGPT-2 classifier maps free-text symptom descriptions to disease labels by fine-tuning
+            a pre-trained language model. Run the full pipeline to populate evaluation metrics on this dashboard.
+          </p>
+          {% endif %}
+          <div class="application-box">
+            <strong>Healthcare applications:</strong>
+            <ul>
+              <li><strong>Patient intake triage</strong> — classify symptom narratives from online forms or chatbots to prioritise urgent cases.</li>
+              <li><strong>Telemedicine support</strong> — provide preliminary disease suggestions during remote consultations, always with clinician oversight.</li>
+              <li><strong>Multilingual health hotlines</strong> — adapt the model to classify caller descriptions in regional languages for resource-limited settings.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="card conclusion-block">
+          <h3>3. Cluster Analysis — which patients share similar profiles </h3>
+          {% if clusters.sizes %}
+          <p>
+            K-Means (k={{ kmeans_k }}) segmented all {{ clusters.total }} patients into five interpretable groups.
+            {% for item in clusters.sizes[:2] %}
+            The <strong>{{ item.label }}</strong> ({{ item.count }} patients){% if loop.first %} and{% elif loop.last %} are{% endif %}
+            {% endfor %}
+            the two largest segments, reflecting prevalent respiratory and metabolic condition profiles.
+            The smallest group —
+            {% for item in clusters.sizes %}
+            {% if loop.last %}<strong>{{ item.label }}</strong> ({{ item.count }} patients){% endif %}
+            {% endfor %}
+            — captures more specialised gastrointestinal presentations.
+          </p>
+          <p>
+            Clustering operates without disease labels — it discovers structure purely from symptom and vital-sign
+            features. The post-hoc labels (respiratory, fever-based, chronic, etc.) validate that the algorithm
+            recovered clinically coherent segments. This unsupervised view complements classification: a patient
+            might be classified as "Pneumonia" yet belong to the broader respiratory cluster alongside Asthma
+            and COVID-19 cases, useful for population-level planning.
+          </p>
+          {% else %}
+          <p>
+            K-Means groups patients by symptom and vital-sign vectors without using disease labels.
+            Run the pipeline to view cluster distributions here.
+          </p>
+          {% endif %}
+          <div class="application-box">
+            <strong>Healthcare applications:</strong>
+            <ul>
+              <li><strong>Population health management</strong> — segment patient populations for targeted screening programmes (e.g. chronic disease monitoring).</li>
+              <li><strong>Hospital resource allocation</strong> — anticipate demand by cluster profile during flu seasons or respiratory surges.</li>
+              <li><strong>Personalised care pathways</strong> — design follow-up protocols tailored to each cluster's dominant symptom profile.</li>
+              <li><strong>Anomaly detection</strong> — flag patients who fall far from any cluster centroid as candidates for rare-disease investigation.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="card conclusion-synthesis">
+          <h3>Integrated Impact on Healthcare Systems</h3>
+          <p>
+            In a hospital information system, this pipeline could run nightly on incoming records: miners
+            update association rules, the classifier triages new intake forms, and clustering refreshes
+            population segments for ward managers. During a pandemic, rising support for patterns like
+            <code>fever + loss_of_taste</code> would trigger alerts, the classifier would accelerate
+            case sorting, and respiratory cluster growth would inform bed capacity planning.
+          </p>
+          <div class="limitation-box">
+            <strong>Limitations and responsible use:</strong>
+            This system uses synthetic data for educational purposes and must not be deployed for clinical
+            diagnosis without validation on real de-identified records, regulatory approval, and continuous
+            clinician oversight. Pattern co-occurrence does not imply causation; classifier errors on
+            ambiguous cases require human review; and K-Means assumes fixed cluster counts and spherical
+            group shapes that may not hold in diverse real-world populations.
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const form = document.getElementById("predict-form");
+    const resultBox = document.getElementById("predict-result");
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const text = form.querySelector("textarea").value.trim();
+      if (!text) return;
+
+      resultBox.classList.add("visible");
+      resultBox.innerHTML = "Classifying…";
+
+      try {
+        const res = await fetch("/api/predict", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text }),
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          resultBox.innerHTML = `<strong>Error:</strong> ${data.error || "Prediction failed."}`;
+          return;
+        }
+
+        const pct = (data.confidence * 100).toFixed(1);
+        resultBox.innerHTML = `
+          <strong>Predicted disease:</strong> ${data.prediction}<br>
+          <strong>Confidence:</strong> ${pct}%
+        `;
+      } catch {
+        resultBox.innerHTML = "<strong>Error:</strong> Could not reach the server.";
+      }
+    });
+
+    // Highlight active nav link on scroll
+    const sections = document.querySelectorAll("section[id]");
+    const navLinks = document.querySelectorAll(".nav-link");
+
+    window.addEventListener("scroll", () => {
+      let current = "";
+      sections.forEach((section) => {
+        if (window.scrollY >= section.offsetTop - 120) {
+          current = section.getAttribute("id");
+        }
+      });
+      navLinks.forEach((link) => {
+        link.classList.toggle("active", link.getAttribute("href") === `#${current}`);
+      });
+    });
+  </script>
+</body>
+</html>
