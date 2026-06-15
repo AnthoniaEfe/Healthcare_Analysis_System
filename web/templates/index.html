@@ -65,14 +65,17 @@
             <div class="pipeline-item" style="background:#e6f4f4;color:#0f172a;">
               <strong>1. Pattern Mining</strong>
               FP-Growth mines frequent, closed, and maximal symptom patterns from transaction data.
+              <em>Selected because</em> FP-Growth efficiently discovers associations without costly candidate generation like Apriori.
             </div>
             <div class="pipeline-item" style="background:#eff6ff;color:#0f172a;">
               <strong>2. Text Classification</strong>
               {{ model_name }} fine-tuned to predict disease labels from symptom descriptions.
+              <em>Selected because</em> A pre-trained language model learns semantic relationships between symptom phrases and disease labels with limited training data.
             </div>
             <div class="pipeline-item" style="background:#f0fdf4;color:#0f172a;">
               <strong>3. Cluster Analysis</strong>
               Pure-Python K-Means (k={{ kmeans_k }}) groups patients by symptom and vital-sign profiles.
+              <em>Selected because</em> It reveals patient segments without requiring labels by using interpretable Euclidean distance on numeric symptom vectors.
             </div>
           </div>
         </div>

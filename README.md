@@ -125,61 +125,9 @@ After running the pipeline, find all artifacts in `outputs/`:
 | `evaluation_metrics.csv` | Accuracy, precision, recall, F1 |
 | `*.png` | Visualization charts (7 charts) |
 | `models/gpt2_classifier/` | Fine-tuned DistilGPT-2 model |
-| `reports/final_report.md` | Course final report (Markdown) |
+| `reports/final_report.md` | Final report (Markdown) |
 | `reports/final_report.docx` | Auto-generated Word report |
 
----
-
-## Usage Examples
-
-### Pattern Mining
-
-```python
-from pattern_mining.fp_growth import FPGrowthMiner
-
-transactions = [
-    ["fever", "headache", "fatigue"],
-    ["cough", "fever", "chest_pain"],
-    ["headache", "fever", "nausea"],
-]
-
-miner = FPGrowthMiner(min_support=2)
-patterns = miner.mine(transactions)
-for line in FPGrowthMiner.format_pattern_output(patterns):
-    print(line)
-# Output: 3 [fever]
-#         2 [fever headache]
-#         ...
-```
-
-### Disease Prediction
-
-```python
-from classification.predict import predict_disease
-
-result = predict_disease("I have persistent cough and breathing difficulties")
-print(result)
-# {"prediction": "Pneumonia", "confidence": 0.91}
-```
-
-### K-Means Clustering
-
-```python
-from clustering.kmeans import KMeansClusterer
-
-data = [
-    [1.0, 0.0, 1.0, 0.0, 0.0],
-    [0.0, 1.0, 0.0, 1.0, 0.0],
-    [1.0, 0.0, 0.0, 0.0, 1.0],
-]
-
-clusterer = KMeansClusterer(k=2, random_seed=42)
-clusterer.fit(data)
-print(clusterer.assignments)   # [0, 1, 0]
-print(clusterer.centroids)     # Updated centroid coordinates
-```
-
----
 
 ## Dataset
 

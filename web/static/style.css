@@ -294,6 +294,14 @@ th {
   margin-bottom: 0.35rem;
 }
 
+.pipeline-item em {
+  display: block;
+  margin-top: 0.45rem;
+  font-size: 0.85rem;
+  color: #475569;
+  font-style: normal;
+}
+
 @media (max-width: 860px) {
   .layout {
     grid-template-columns: 1fr;
