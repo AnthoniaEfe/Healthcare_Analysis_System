@@ -1,6 +1,6 @@
 # Healthcare Symptom and Disease Analysis System
 
-A university Data Science and Applications course project that integrates **FP-Growth pattern mining**, **GPT-2 text classification**, and **pure-Python K-Means clustering** to analyze patient symptoms, discover disease relationships, and group patients with similar health profiles.
+A Data Science project that integrates **FP-Growth pattern mining**, **GPT-2 text classification**, and **pure-Python K-Means clustering** to analyze patient symptoms, discover disease relationships, and group patients with similar health profiles.
 
 ---
 
